@@ -13,7 +13,10 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
+import lombok.extern.slf4j.Slf4j;
+
 @Service
+@Slf4j
 public class UserRegisteredConsumer {
 
   @Autowired
@@ -27,9 +30,10 @@ public class UserRegisteredConsumer {
   public void receive(String payload) {
     try {
       UserRegisteredEvent event = objectMapper.readValue(payload, UserRegisteredEvent.class);
+      log.info("Event user registered diterima: {}", event.getEmail());
 
       if (pelangganRepository.findByEmail(event.getEmail()).isPresent()) {
-        System.out.println("Sudah ada: " + event.getEmail());
+        log.warn("Pelanggan sudah ada: {}", event.getEmail());
         return;
       }
 
@@ -40,9 +44,9 @@ public class UserRegisteredConsumer {
       pelanggan.setJenis_kelamin(toJenisKelamin(event.getJenisKelamin()));
 
       pelangganRepository.save(pelanggan);
-      System.out.println("Pelanggan dibuat: " + pelanggan.getNama());
+      log.info("Pelanggan dibuat: {}", pelanggan.getNama());
     } catch (Exception e) {
-      System.err.println("Gagal: " + e.getMessage());
+      log.error("Gagal memproses event user registered: {}", e.getMessage());
     }
   }
 
@@ -53,7 +57,7 @@ public class UserRegisteredConsumer {
     try {
       return JenisKelamin.valueOf(value);
     } catch (IllegalArgumentException e) {
-      System.err.println("jenis_kelamin salah: " + value);
+      log.warn("jenis_kelamin tidak valid: {}", value);
       return null;
     }
   }
